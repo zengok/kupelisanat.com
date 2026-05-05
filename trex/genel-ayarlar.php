@@ -11,7 +11,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'email','telefon','whatsapp','adres','google_maps',
         'facebook','instagram','youtube','pinterest',
         'meta_desc','meta_keywords','google_analytics','google_ads','yandex_metrika',
-        'kolay_erisim_aktif','muzik_aktif',
+        'kolay_erisim_aktif','muzik_aktif','gemini_api_key',
     ];
     $stmt = $pdo->prepare("INSERT INTO ayarlar (anahtar,deger) VALUES (?,?) ON DUPLICATE KEY UPDATE deger=VALUES(deger)");
     foreach ($alanlar as $alan) {
@@ -78,6 +78,7 @@ require_once __DIR__ . '/includes/header.php';
       <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#tab-sosyal">Sosyal Medya</a></li>
       <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#tab-seo">SEO & Analitik</a></li>
       <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#tab-muzik">🎵 Müzik</a></li>
+      <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#tab-ai">🤖 AI Asistan</a></li>
       <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#tab-diger">Diğer</a></li>
     </ul>
 
@@ -259,6 +260,47 @@ require_once __DIR__ . '/includes/header.php';
           </div>
         </div>
 
+        <!-- AI ASISTAN -->
+        <div class="tab-pane fade" id="tab-ai">
+          <div class="row">
+            <div class="col-md-7">
+              <div class="alert alert-info py-2 mb-3">
+                <i class="fas fa-info-circle mr-2"></i>
+                <strong>Google Gemini</strong> — Ücretsiz tier: günde 1.500 istek.
+                <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" class="ml-2">
+                  <i class="fas fa-external-link-alt mr-1"></i>API Key Al
+                </a>
+              </div>
+              <div class="form-group">
+                <label>Gemini API Key</label>
+                <div class="input-group">
+                  <input type="password" name="gemini_api_key" id="geminiKeyInput" class="form-control"
+                         placeholder="AIzaSy..."
+                         value="<?= htmlspecialchars($_ayar['gemini_api_key'] ?? '') ?>">
+                  <div class="input-group-append">
+                    <button type="button" class="btn btn-outline-secondary" id="toggleGeminiKey">
+                      <i class="fas fa-eye"></i>
+                    </button>
+                  </div>
+                </div>
+                <small class="text-muted">
+                  <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">
+                    aistudio.google.com
+                  </a>'dan ücretsiz alabilirsiniz.
+                </small>
+              </div>
+              <?php if (!empty($_ayar['gemini_api_key'])): ?>
+              <div class="alert alert-success py-2">
+                <i class="fas fa-check-circle mr-2"></i>API Key kayıtlı.
+                <a href="<?= adminUrl('ai-asistan.php') ?>" class="btn btn-sm btn-success ml-3">
+                  <i class="fas fa-robot mr-1"></i>AI Asistanı Aç
+                </a>
+              </div>
+              <?php endif; ?>
+            </div>
+          </div>
+        </div>
+
         <!-- DİĞER -->
         <div class="tab-pane fade" id="tab-diger">
           <div class="row">
@@ -290,6 +332,18 @@ document.getElementById('colorPicker').addEventListener('input',function(){ docu
 document.getElementById('colorHex').addEventListener('input',function(){ if(/^#[0-9a-fA-F]{6}$/.test(this.value)){ document.getElementById('colorPicker').value=this.value; document.querySelector(':root').style.setProperty('--renk',this.value); } });
 // Custom file input label
 document.querySelectorAll('.custom-file-input').forEach(function(el){ el.addEventListener('change',function(){ var name=this.files[0]?this.files[0].name:'Dosya seçin...'; this.nextElementSibling.textContent=name; }); });
+
+// Gemini API Key göster/gizle
+(function(){
+  var btn   = document.getElementById('toggleGeminiKey');
+  var input = document.getElementById('geminiKeyInput');
+  if (!btn || !input) return;
+  btn.addEventListener('click', function(){
+    var isPass = input.type === 'password';
+    input.type = isPass ? 'text' : 'password';
+    btn.innerHTML = isPass ? '<i class="fas fa-eye-slash"></i>' : '<i class="fas fa-eye"></i>';
+  });
+})();
 
 // Ses seviyesi slider etiketi
 (function(){

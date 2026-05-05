@@ -125,6 +125,12 @@ body { font-family:'Inter',sans-serif; background:#f0f2f5; margin:0; }
             <i class="fas fa-tachometer-alt"></i><span class="nav-label">Gösterge Paneli</span>
         </a>
 
+        <div class="nav-section-title">🤖 Yapay Zeka</div>
+        <a href="<?= adminUrl('ai-asistan.php') ?>" class="<?= isActive('ai-asistan.php') ?>"
+           style="<?= isActive('ai-asistan.php') ? '' : 'background:linear-gradient(90deg,rgba(99,102,241,.12),transparent);color:#a5b4fc;' ?>">
+            <i class="fas fa-robot"></i><span class="nav-label">AI İçerik Asistanı</span>
+        </a>
+
         <div class="nav-section-title">İçerik</div>
         <a href="<?= adminUrl('hizmetler.php') ?>" class="<?= isActive('hizmetler.php') ?>">
             <i class="fas fa-paint-brush"></i><span class="nav-label">Hizmetler</span>
