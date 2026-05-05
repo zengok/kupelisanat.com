@@ -1,0 +1,19 @@
+Options -Indexes
+RewriteEngine On
+
+# ── Force HTTPS
+# RewriteCond %{HTTPS} off
+# RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# ── Static assets – pass through
+RewriteRule ^trex/assets/ - [L]
+RewriteRule ^frontend/css/ - [L]
+RewriteRule ^frontend/js/  - [L]
+
+# ── Admin panel – pass through
+RewriteRule ^trex/ - [L]
+
+# ── Frontend URL routing via router.php
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^(.*)$ router.php?url=$1 [QSA,L]
