@@ -1,8 +1,8 @@
 <?php
 // ── Gemini AI Yapılandırması ─────────────────────────────────────────
-// Google Gemini 1.5 Flash — Ücretsiz tier: 15 istek/dk, 1500/gün
+// Google Gemini 2.5 Flash — Ücretsiz tier: 15 istek/dk, 1500/gün
 
-defined('GEMINI_MODEL') || define('GEMINI_MODEL', 'gemini-1.5-flash');
+defined('GEMINI_MODEL') || define('GEMINI_MODEL', 'gemini-2.5-flash');
 defined('GEMINI_API_URL') || define('GEMINI_API_URL',
     'https://generativelanguage.googleapis.com/v1beta/models/' . GEMINI_MODEL . ':generateContent'
 );
