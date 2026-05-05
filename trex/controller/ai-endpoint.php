@@ -69,21 +69,22 @@ if ($islem === 'gorsel_analiz') {
     };
 
     $prompt = <<<PROMPT
-Bu görsel bir {$turAciklama} için kullanılacak.
+Sen bir e-ticaret içerik uzmanısın. Bu görsel bir {$turAciklama} için kullanılacak.
 {$katListesi}
 
-Lütfen aşağıdaki JSON formatında SADECE JSON döndür, başka hiçbir şey yazma:
+Görseli analiz et ve aşağıdaki JSON yapısını doldur. Tüm metinler Türkçe olmalı.
 
+Yanıtı şu JSON şemasına göre ver:
 {
-  "baslik": "Ürün/içerik için çarpıcı, kısa Türkçe başlık (maks 80 karakter)",
-  "ozet": "2-3 cümle kısa Türkçe açıklama (maks 200 karakter)",
-  "icerik": "Detaylı Türkçe açıklama, 3-5 cümle, ürünün/içeriğin özelliklerini ve kullanım alanlarını anlat",
-  "malzeme": "Görselden tahmin edilen malzeme (örn: Tuval üzeri akrilik, Seramik, vb.) — ürün değilse boş bırak",
-  "boyut": "Tahmin edilen veya tipik boyut (örn: 50x70 cm) — belli değilse boş bırak",
-  "meta_desc": "SEO için 150-160 karakter Türkçe meta açıklaması",
-  "meta_baslik": "SEO için kısa başlık (maks 60 karakter)",
-  "kategori_id": kategori ID numarası (sadece sayı, yukarıdaki listeden en uygununu seç — yoksa 0),
-  "kategori_ad": "Seçilen kategori adı"
+  "baslik": string (maks 80 karakter, çarpıcı başlık),
+  "ozet": string (maks 180 karakter, kısa açıklama),
+  "icerik": string (3-5 cümle detaylı açıklama),
+  "malzeme": string (görselden tahmin, bilinmiyorsa boş),
+  "boyut": string (tipik boyut, bilinmiyorsa boş),
+  "meta_baslik": string (maks 60 karakter, SEO başlık),
+  "meta_desc": string (150-160 karakter, SEO açıklama),
+  "kategori_id": number (listeden en uygun ID, yoksa 0),
+  "kategori_ad": string (seçilen kategori adı)
 }
 PROMPT;
 

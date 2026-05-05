@@ -50,8 +50,9 @@ function geminiIste(string $prompt, ?string $imgBase64 = null, string $imgMime =
     $body = json_encode([
         'contents' => [['parts' => $parts]],
         'generationConfig' => [
-            'temperature'     => 0.7,
-            'maxOutputTokens' => 1024,
+            'temperature'        => 0.7,
+            'maxOutputTokens'    => 4096,
+            'responseMimeType'   => 'application/json',
         ],
     ]);
 
@@ -93,14 +94,27 @@ function geminiIste(string $prompt, ?string $imgBase64 = null, string $imgMime =
 
 /**
  * Gemini yanıtından JSON bloğunu çıkarır.
- * Model bazen ```json ... ``` bloğu içinde döndürür.
+ * Model bazen ```json ... ``` veya ``` bloğu içinde döndürür.
  */
 function geminiJsonCoz(string $metin): ?array
 {
-    // ```json ... ``` bloğunu temizle
-    $metin = preg_replace('/^```json\s*/i', '', trim($metin));
-    $metin = preg_replace('/\s*```$/',      '', $metin);
+    $metin = trim($metin);
 
+    // 1. Önce direkt parse dene (responseMimeType:application/json ile düz gelir)
     $arr = json_decode($metin, true);
-    return is_array($arr) ? $arr : null;
+    if (is_array($arr)) return $arr;
+
+    // 2. ```json ... ``` bloğunu çıkar
+    if (preg_match('/```(?:json)?\s*([\s\S]+?)\s*```/i', $metin, $m)) {
+        $arr = json_decode(trim($m[1]), true);
+        if (is_array($arr)) return $arr;
+    }
+
+    // 3. İlk { ... } bloğunu bul
+    if (preg_match('/\{[\s\S]+\}/u', $metin, $m)) {
+        $arr = json_decode($m[0], true);
+        if (is_array($arr)) return $arr;
+    }
+
+    return null;
 }
