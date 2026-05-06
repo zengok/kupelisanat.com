@@ -2,6 +2,11 @@
 // ── Oturum Yönetimi ────────────────────────────────────────────────
 if (session_status() === PHP_SESSION_NONE) {
     $sessionPath = '/tmp/mamp_sessions';
+    // Dizin yoksa oluştur (sistem yeniden başlatmalarında /tmp temizlenir)
+    if (!is_dir($sessionPath)) {
+        @mkdir($sessionPath, 0777, true);
+        @chmod($sessionPath, 0777);
+    }
     if (is_dir($sessionPath) && is_writable($sessionPath)) {
         session_save_path($sessionPath);
     }

@@ -55,54 +55,50 @@ function geminiIste(string $prompt, ?string $imgBase64 = null, string $imgMime =
         $url = 'https://generativelanguage.googleapis.com/v1beta/models/'
              . $model . ':generateContent?key=' . urlencode($apiKey);
 
-        // 2 deneme hakkı (geçici yoğunluk için)
-        for ($deneme = 1; $deneme <= 2; $deneme++) {
-            $ch = curl_init($url);
-            curl_setopt_array($ch, [
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_POST           => true,
-                CURLOPT_POSTFIELDS     => $body,
-                CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
-                CURLOPT_TIMEOUT        => 45,
-                CURLOPT_SSL_VERIFYPEER => true,
-            ]);
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_POST           => true,
+            CURLOPT_POSTFIELDS     => $body,
+            CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
+            CURLOPT_TIMEOUT        => 45,
+            CURLOPT_SSL_VERIFYPEER => true,
+        ]);
 
-            $response = curl_exec($ch);
-            $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            $curlErr  = curl_error($ch);
-            curl_close($ch);
+        $response = curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $curlErr  = curl_error($ch);
+        curl_close($ch);
 
-            if ($curlErr) {
-                $sonHata = 'Bağlantı hatası: ' . $curlErr;
-                continue;
-            }
-
-            $json = json_decode($response, true);
-
-            // Başarı
-            if ($httpCode === 200) {
-                $metin = $json['candidates'][0]['content']['parts'][0]['text'] ?? '';
-                if (!empty($metin)) {
-                    return ['ok' => true, 'metin' => $metin, 'hata' => '', 'model' => $model];
-                }
-                $sonHata = 'Boş yanıt döndü.';
-                break; // Bu modelden boş geldi, sonrakini dene
-            }
-
-            $errCode = $json['error']['code']    ?? $httpCode;
-            $errMsg  = $json['error']['message'] ?? "HTTP $httpCode";
-
-            // 503 / 429 yoğunluk hatası → 2 sn bekle tekrar dene
-            if (in_array($errCode, [503, 429, 'UNAVAILABLE', 'RESOURCE_EXHAUSTED'])) {
-                $sonHata = $errMsg;
-                if ($deneme < 2) sleep(2);
-                continue;
-            }
-
-            // Başka hata → bu modeli atla
-            $sonHata = $errMsg;
-            break;
+        if ($curlErr) {
+            $sonHata = 'Bağlantı hatası: ' . $curlErr;
+            continue; // Sonraki modeli dene
         }
+
+        $json = json_decode($response, true);
+
+        // ── Başarı
+        if ($httpCode === 200) {
+            $metin = $json['candidates'][0]['content']['parts'][0]['text'] ?? '';
+            if (!empty($metin)) {
+                return ['ok' => true, 'metin' => $metin, 'hata' => '', 'model' => $model];
+            }
+            $sonHata = 'Boş yanıt döndü.';
+            continue;
+        }
+
+        $errCode = $json['error']['code']    ?? $httpCode;
+        $errMsg  = $json['error']['message'] ?? "HTTP $httpCode";
+
+        // 503 / 429 yoğunluk → sonraki modeli dene (sleep yok — timeout riski var)
+        if (in_array($errCode, [503, 429, 'UNAVAILABLE', 'RESOURCE_EXHAUSTED'])) {
+            $sonHata = 'Sunucu yoğun (' . $model . '), alternatif model deneniyor...';
+            continue;
+        }
+
+        // Başka hata (auth, quota 0 vb.) → devam etme
+        $sonHata = $errMsg;
+        break;
     }
 
     return ['ok' => false, 'metin' => '', 'hata' => $sonHata];

@@ -635,12 +635,34 @@ function gorselAnaliz() {
   fd.append('gorsel',      _gorselDosya);
 
   fetch(_ajaxUrl, { method: 'POST', body: fd })
-    .then(function(r) { return r.json(); })
+    .then(function(r) {
+      // JSON olmayan yanıt (HTML, redirect) için kontrol
+      var ct = r.headers.get('content-type') || '';
+      if (!ct.includes('application/json')) {
+        throw new Error('Sunucu geçersiz yanıt döndürdü (HTTP ' + r.status + '). Sayfayı yenileyip tekrar deneyin.');
+      }
+      return r.json();
+    })
     .then(function(d) {
       if (!d.ok) {
         yuklemeGoster(false);
         adimGoster(1);
-        Swal.fire('AI Hatası', d.hata || 'Bilinmeyen hata', 'error');
+        // Oturum sona erdi mi?
+        if (d.yonlen) {
+          Swal.fire({
+            icon: 'warning',
+            title: 'Oturum Sona Erdi',
+            text: d.hata,
+            confirmButtonText: 'Sayfayı Yenile'
+          }).then(function() { location.reload(); });
+          return;
+        }
+        var hata = d.hata || 'Bilinmeyen hata';
+        // Yoğunluk hatası için özel mesaj
+        if (hata.toLowerCase().includes('demand') || hata.toLowerCase().includes('yoğun') || hata.toLowerCase().includes('quota')) {
+          hata = 'AI sunucuları şu an yoğun. Lütfen birkaç saniye bekleyip tekrar deneyin.';
+        }
+        Swal.fire({ icon: 'error', title: 'Hata', text: hata, confirmButtonText: 'Tekrar Dene' });
         return;
       }
       _geciciAd = d.gecici_ad;
@@ -657,7 +679,7 @@ function gorselAnaliz() {
     .catch(function(err) {
       yuklemeGoster(false);
       adimGoster(1);
-      Swal.fire('Bağlantı Hatası', err.message, 'error');
+      Swal.fire({ icon: 'error', title: 'Bağlantı Hatası', text: err.message, confirmButtonText: 'Tamam' });
     });
 }
 
