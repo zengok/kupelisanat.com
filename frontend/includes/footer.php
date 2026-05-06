@@ -140,64 +140,119 @@ if ($_muzikAktif == '1' && !empty($_muzikDosya)):
 
 <script>
 (function() {
-  var audio    = document.getElementById('bgMusic');
-  var btn      = document.getElementById('muzikToggle');
+  var audio  = document.getElementById('bgMusic');
+  var btn    = document.getElementById('muzikToggle');
   if (!audio || !btn) return;
 
-  var TARGET_VOL = <?= $_muzikSes ?> / 100;   // 0.0 – 1.0
-  var FADE_SEC   = <?= $_muzikGecis ?>;        // saniye
-  var started    = false;
-  var muted      = false;
+  var TARGET_VOL  = <?= $_muzikSes ?> / 100;
+  var FADE_SEC    = <?= $_muzikGecis ?>;
+  var KEY         = 'kpls_muzik';   // sessionStorage anahtarı
+  var started     = false;
+  var muted       = false;
 
-  // Fade-in yardımcısı
+  // ── Yardımcılar ────────────────────────────────────────────────
   function fadeIn() {
     if (FADE_SEC <= 0) { audio.volume = TARGET_VOL; return; }
     audio.volume = 0;
-    var step     = TARGET_VOL / (FADE_SEC * 20); // 20 adım/sn
-    var timer    = setInterval(function() {
+    var step  = TARGET_VOL / (FADE_SEC * 20);
+    var timer = setInterval(function() {
       var next = Math.min(audio.volume + step, TARGET_VOL);
       audio.volume = next;
       if (next >= TARGET_VOL) clearInterval(timer);
     }, 50);
   }
 
-  function startMusic() {
-    if (started) return;
+  function showBtn(icon) {
+    btn.textContent          = icon;
+    btn.style.opacity        = '1';
+    btn.style.pointerEvents  = 'auto';
+  }
+
+  // ── Sayfa ayrılmadan önce durumu kaydet ───────────────────────
+  window.addEventListener('pagehide', function() {
+    try {
+      sessionStorage.setItem(KEY, JSON.stringify({
+        playing : started && !audio.paused && !muted,
+        muted   : muted,
+        time    : audio.currentTime
+      }));
+    } catch(e) {}
+  });
+
+  // ── Önceki sayfadan durum oku ──────────────────────────────────
+  var saved = null;
+  try {
+    var raw = sessionStorage.getItem(KEY);
+    if (raw) saved = JSON.parse(raw);
+  } catch(e) {}
+
+  // ── Duruma göre başlat ────────────────────────────────────────
+
+  if (saved && saved.playing) {
+    // Önceki sayfada çalıyordu → kaldığı yerden devam et
     started = true;
+    audio.currentTime = saved.time || 0;
+    audio.muted  = false;
     audio.volume = 0;
     audio.play().then(function() {
       fadeIn();
-      btn.style.opacity        = '1';
-      btn.style.pointerEvents  = 'auto';
+      showBtn('🎵');
     }).catch(function() {
-      // Autoplay reddedildi — buton yine de göster
-      btn.style.opacity        = '1';
-      btn.style.pointerEvents  = 'auto';
-      btn.textContent          = '🔇';
+      // Tarayıcı izin vermedi (nadir) — buton göster, kullanıcı başlatsın
+      started = false;
+      showBtn('▶');
     });
+
+  } else if (saved && saved.muted) {
+    // Kullanıcı sessize almıştı → sessizde beklet
+    started = true;
+    audio.currentTime = saved.time || 0;
+    muted = true;
+    audio.muted = true;
+    showBtn('🔇');
+
+  } else {
+    // İlk ziyaret — sadece SCROLL ile başlat (diğer olaylar değil)
+    function onScroll() {
+      document.removeEventListener('scroll', onScroll);
+      if (started) return;
+      started = true;
+      audio.currentTime = 0;
+      audio.muted  = false;
+      audio.volume = 0;
+      audio.play().then(function() {
+        fadeIn();
+        showBtn('🎵');
+      }).catch(function() {
+        started = false;
+        showBtn('▶');
+      });
+    }
+    document.addEventListener('scroll', onScroll, { passive: true });
   }
 
-  // İlk kullanıcı etkileşimi bekleniyor (tarayıcı politikası)
-  var events = ['click', 'scroll', 'keydown', 'touchstart'];
-  function onFirstInteraction() {
-    events.forEach(function(ev) { document.removeEventListener(ev, onFirstInteraction); });
-    startMusic();
-  }
-  events.forEach(function(ev) { document.addEventListener(ev, onFirstInteraction, { once: true, passive: true }); });
-
-  // Toggle butonu
+  // ── Toggle butonu ──────────────────────────────────────────────
   btn.addEventListener('click', function(e) {
     e.stopPropagation();
-    if (!started) { startMusic(); return; }
-    if (muted) {
-      audio.volume = 0;
+    if (!started) {
+      // Buton tıklandı ama müzik hiç başlamadı → başlat
+      started = true;
+      audio.currentTime = 0;
       audio.muted  = false;
+      audio.volume = 0;
+      audio.play().then(function() { fadeIn(); showBtn('🎵'); })
+                  .catch(function() { started = false; });
+      return;
+    }
+    if (muted) {
+      audio.muted  = false;
+      audio.volume = 0;
       fadeIn();
-      btn.textContent = '🎵';
+      showBtn('🎵');
       muted = false;
     } else {
-      audio.muted  = true;
-      btn.textContent = '🔇';
+      audio.muted = true;
+      showBtn('🔇');
       muted = true;
     }
   });
