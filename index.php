@@ -10,8 +10,13 @@ $meta_keywords = ayar('meta_anahtar');
 // ── DB Queries ──
 $sliderlar = $pdo->query("SELECT * FROM slider WHERE durum=1 ORDER BY sira ASC, id ASC")->fetchAll();
 $hizmetler = $pdo->query("SELECT * FROM hizmetler WHERE durum=1 ORDER BY sira ASC, id ASC LIMIT 8")->fetchAll();
-$kategoriler = $pdo->query("SELECT * FROM urun_kategorileri WHERE durum=1 ORDER BY sira ASC, id ASC")->fetchAll();
-$urunler   = $pdo->query("SELECT u.*, k.baslik as kat_ad FROM urunler u LEFT JOIN urun_kategorileri k ON u.kategori_id=k.id WHERE u.durum=1 ORDER BY u.sira ASC, u.id ASC LIMIT 9")->fetchAll();
+$kategoriler = $pdo->query("
+    SELECT k.*,
+           (SELECT u.gorsel FROM urunler u WHERE u.kategori_id=k.id AND u.gorsel!='' AND u.durum=1 ORDER BY u.sira ASC, u.id ASC LIMIT 1) as temsil_gorsel,
+           (SELECT COUNT(*) FROM urunler u WHERE u.kategori_id=k.id AND u.durum=1) as urun_sayisi
+    FROM urun_kategorileri k WHERE k.durum=1 ORDER BY k.sira ASC, k.id ASC
+")->fetchAll();
+$urunler = $pdo->query("SELECT u.*, k.baslik as kat_ad, k.slug as kat_slug FROM urunler u LEFT JOIN urun_kategorileri k ON u.kategori_id=k.id WHERE u.durum=1 ORDER BY u.sira ASC, u.id ASC LIMIT 12")->fetchAll();
 $referanslar = $pdo->query("SELECT * FROM referanslar WHERE durum=1 ORDER BY sira ASC, id ASC LIMIT 8")->fetchAll();
 $yorumlar  = $pdo->query("SELECT * FROM gorusler WHERE durum=1 ORDER BY sira ASC, id ASC LIMIT 6")->fetchAll();
 $bloglar   = $pdo->query("SELECT b.*, k.baslik as kat_ad FROM blog b LEFT JOIN blog_kategorileri k ON b.kategori_id=k.id WHERE b.durum=1 ORDER BY b.yayin_tarihi DESC LIMIT 4")->fetchAll();
@@ -196,9 +201,12 @@ require_once __DIR__ . '/frontend/includes/header.php';
 
   <div class="urunler-grid">
     <?php foreach ($urunler as $u): ?>
-    <?php $gorselSrc = $u['gorsel'] ? SITE_URL.'/trex/assets/img/urunler/'.htmlspecialchars($u['gorsel']) : ''; ?>
+    <?php
+      $gorselSrc = $u['gorsel'] ? SITE_URL.'/trex/assets/img/urunler/'.htmlspecialchars($u['gorsel']) : '';
+      $katLink   = $u['kat_slug'] ? SITE_URL.'/kategori/'.htmlspecialchars($u['kat_slug']) : SITE_URL.'/koleksiyon';
+    ?>
     <div class="urun-card" data-kat="<?= $u['kategori_id'] ?>"
-         onclick="openLightbox('<?= $gorselSrc ?>', null, 0)">
+         style="cursor:pointer;" onclick="window.location='<?= $katLink ?>'">
       <?php if ($gorselSrc): ?>
       <img src="<?= $gorselSrc ?>" alt="<?= htmlspecialchars($u['baslik']) ?>" loading="lazy">
       <?php else: ?>
@@ -209,7 +217,7 @@ require_once __DIR__ . '/frontend/includes/header.php';
         <div class="urun-title"><?= htmlspecialchars($u['baslik']) ?></div>
         <div class="urun-actions">
           <a href="<?= SITE_URL ?>/urun/<?= htmlspecialchars($u['slug']) ?>" class="urun-btn" onclick="event.stopPropagation()">Detay</a>
-          <a href="#siparis" class="urun-btn" onclick="event.stopPropagation()">Teklif Al</a>
+          <a href="<?= $katLink ?>" class="urun-btn" onclick="event.stopPropagation()">Kategori</a>
         </div>
       </div>
     </div>
@@ -231,6 +239,42 @@ require_once __DIR__ . '/frontend/includes/header.php';
     <a href="<?= SITE_URL ?>/koleksiyon" class="btn-outline">Tüm Koleksiyonu Gör</a>
   </div>
 </section>
+
+<!-- ═══ KATEGORİ VİTRİNİ ════════════════════════════════════════ -->
+<?php if (!empty($kategoriler)): ?>
+<section id="kategoriler">
+  <div class="section-header reveal">
+    <div class="section-tag">Kategoriler</div>
+    <h2 class="section-title">Koleksiyon <em>Kategorileri</em></h2>
+    <p class="section-sub">Tüm eserleri kategoriye göre keşfedin — her başlığa tıklayın.</p>
+  </div>
+  <div class="kat-vitrin-grid">
+    <?php foreach ($kategoriler as $ki => $kat):
+      $katGorsel = $kat['temsil_gorsel']
+        ? SITE_URL.'/trex/assets/img/urunler/'.htmlspecialchars($kat['temsil_gorsel'])
+        : '';
+      $bgColors  = ['linear-gradient(145deg,#8B6B4A,#C9A87C)','linear-gradient(145deg,#3D2B1F,#6B4A30)','linear-gradient(145deg,#9A7A5A,#5A3E2B)','linear-gradient(145deg,#C9A87C,#8B6B4A)','linear-gradient(145deg,#6B4A30,#9A7A5A)','linear-gradient(145deg,#5A3E2B,#8B6B4A)'];
+    ?>
+    <a href="<?= SITE_URL ?>/kategori/<?= htmlspecialchars($kat['slug']) ?>" class="kat-vitrin-card reveal reveal-delay-<?= ($ki%4)+1 ?>">
+      <div class="kat-vitrin-img">
+        <?php if ($katGorsel): ?>
+        <img src="<?= $katGorsel ?>" alt="<?= htmlspecialchars($kat['baslik']) ?>" loading="lazy">
+        <?php else: ?>
+        <div style="width:100%;height:100%;background:<?= $bgColors[$ki % count($bgColors)] ?>;"></div>
+        <?php endif; ?>
+      </div>
+      <div class="kat-vitrin-overlay">
+        <div class="kat-vitrin-title"><?= htmlspecialchars($kat['baslik']) ?></div>
+        <?php if ($kat['urun_sayisi'] > 0): ?>
+        <div class="kat-vitrin-count"><?= (int)$kat['urun_sayisi'] ?> eser</div>
+        <?php endif; ?>
+        <div class="kat-vitrin-arrow">Keşfet →</div>
+      </div>
+    </a>
+    <?php endforeach; ?>
+  </div>
+</section>
+<?php endif; ?>
 
 <!-- ═══ HAKKIMIZDA ═══════════════════════════════════════════════ -->
 <section id="hakkimizda">
@@ -411,6 +455,63 @@ require_once __DIR__ . '/frontend/includes/header.php';
       <div class="material-desc"><?= htmlspecialchars($m['metin']) ?></div>
     </div>
     <?php endforeach; ?>
+  </div>
+</section>
+
+<!-- ═══ TÜM SAYFALARIMIZ ════════════════════════════════════════ -->
+<section id="sayfalar">
+  <div class="section-header reveal">
+    <div class="section-tag">Site Haritası</div>
+    <h2 class="section-title">Tüm <em>Sayfalarımız</em></h2>
+    <p class="section-sub">İhtiyacınız olan bölüme hızlıca ulaşın.</p>
+  </div>
+  <div class="sayfalar-grid">
+
+    <!-- Koleksiyon & Kategoriler -->
+    <div class="sayfa-grup reveal">
+      <div class="sayfa-grup-baslik">🎨 Koleksiyon</div>
+      <ul class="sayfa-list">
+        <li><a href="<?= SITE_URL ?>/koleksiyon">Tüm Eserler</a></li>
+        <?php foreach ($kategoriler as $kat): ?>
+        <li><a href="<?= SITE_URL ?>/kategori/<?= htmlspecialchars($kat['slug']) ?>"><?= htmlspecialchars($kat['baslik']) ?></a></li>
+        <?php endforeach; ?>
+      </ul>
+    </div>
+
+    <!-- Hizmetler -->
+    <div class="sayfa-grup reveal reveal-delay-2">
+      <div class="sayfa-grup-baslik">✦ Hizmetler</div>
+      <ul class="sayfa-list">
+        <li><a href="<?= SITE_URL ?>/hizmetler">Tüm Hizmetler</a></li>
+        <?php foreach ($hizmetler as $h): ?>
+        <li><a href="<?= SITE_URL ?>/hizmet/<?= htmlspecialchars($h['slug']) ?>"><?= htmlspecialchars($h['baslik']) ?></a></li>
+        <?php endforeach; ?>
+      </ul>
+    </div>
+
+    <!-- Blog -->
+    <div class="sayfa-grup reveal reveal-delay-3">
+      <div class="sayfa-grup-baslik">📝 Blog & İlham</div>
+      <ul class="sayfa-list">
+        <li><a href="<?= SITE_URL ?>/blog">Tüm Yazılar</a></li>
+        <?php foreach ($bloglar as $b): ?>
+        <li><a href="<?= SITE_URL ?>/blog/<?= htmlspecialchars($b['slug']) ?>"><?= htmlspecialchars(mb_substr($b['baslik'],0,40)) ?><?= mb_strlen($b['baslik'])>40?'…':'' ?></a></li>
+        <?php endforeach; ?>
+      </ul>
+    </div>
+
+    <!-- Kurumsal -->
+    <div class="sayfa-grup reveal reveal-delay-4">
+      <div class="sayfa-grup-baslik">🏛️ Kurumsal</div>
+      <ul class="sayfa-list">
+        <li><a href="<?= SITE_URL ?>/hakkimizda">Hakkımızda</a></li>
+        <li><a href="<?= SITE_URL ?>/referanslar">Referanslar</a></li>
+        <li><a href="<?= SITE_URL ?>/galeri">Galeri</a></li>
+        <li><a href="<?= SITE_URL ?>/iletisim">İletişim</a></li>
+        <li><a href="#siparis">Teklif Al</a></li>
+      </ul>
+    </div>
+
   </div>
 </section>
 

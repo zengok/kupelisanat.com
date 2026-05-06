@@ -1028,6 +1028,125 @@ footer { background: var(--ink); padding: 64px 48px 0; }
 .container { max-width: 1280px; margin: 0 auto; padding: 0 48px; }
 .text-center { text-align: center; }
 
+/* ── Kategori Vitrini ──────────────────────────────────────────── */
+#kategoriler {
+  padding: 80px 48px;
+  background: var(--cream-soft, #F5F0EA);
+}
+.kat-vitrin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 24px;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+.kat-vitrin-card {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 4/3;
+  text-decoration: none;
+  border-radius: 2px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.12);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+.kat-vitrin-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.22);
+}
+.kat-vitrin-img {
+  width: 100%; height: 100%;
+  position: absolute; inset: 0;
+}
+.kat-vitrin-img img {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s ease;
+}
+.kat-vitrin-card:hover .kat-vitrin-img img { transform: scale(1.06); }
+.kat-vitrin-overlay {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  justify-content: flex-end;
+  padding: 24px 20px 20px;
+  background: linear-gradient(to top, rgba(29,19,13,0.82) 0%, rgba(29,19,13,0.2) 55%, transparent 100%);
+  color: var(--cream, #F5F0EA);
+}
+.kat-vitrin-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 1.35rem;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  line-height: 1.2;
+}
+.kat-vitrin-count {
+  font-size: 0.78rem;
+  font-weight: 300;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(245,240,234,0.7);
+  margin-top: 4px;
+}
+.kat-vitrin-arrow {
+  display: inline-block;
+  margin-top: 10px;
+  font-size: 0.82rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--sienna, #A0522D);
+  font-weight: 400;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.3s, transform 0.3s;
+}
+.kat-vitrin-card:hover .kat-vitrin-arrow { opacity: 1; transform: translateY(0); }
+
+/* ── Tüm Sayfalarımız ──────────────────────────────────────────── */
+#sayfalar {
+  padding: 80px 48px;
+  background: var(--dark, #1C130D);
+  color: var(--cream, #F5F0EA);
+}
+#sayfalar .section-tag { color: rgba(201,168,124,0.7); }
+#sayfalar .section-title { color: var(--cream, #F5F0EA); }
+#sayfalar .section-sub { color: rgba(245,240,234,0.55); }
+.sayfalar-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 40px 32px;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+.sayfa-grup {}
+.sayfa-grup-baslik {
+  font-size: 0.82rem;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sienna, #A0522D);
+  margin-bottom: 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(160,82,45,0.3);
+}
+.sayfa-list {
+  list-style: none;
+  padding: 0; margin: 0;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.sayfa-list li a {
+  color: rgba(245,240,234,0.75);
+  text-decoration: none;
+  font-size: 0.88rem;
+  font-weight: 300;
+  letter-spacing: 0.02em;
+  transition: color 0.2s, padding-left 0.2s;
+  display: block;
+}
+.sayfa-list li a:hover {
+  color: var(--sienna, #A0522D);
+  padding-left: 6px;
+}
+
 /* ── Responsive ────────────────────────────────────────────────── */
 @media (max-width: 1024px) {
   #mainNav { padding: 0 32px; }
@@ -1082,4 +1201,7 @@ footer { background: var(--ink); padding: 64px 48px 0; }
   .page-content { padding: 40px 24px; }
   footer { padding: 48px 24px 0; }
   .insta-header { padding: 40px 24px 24px; }
+  .kat-vitrin-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .sayfalar-grid { grid-template-columns: repeat(2, 1fr); gap: 24px 16px; }
+  #kategoriler, #sayfalar { padding: 48px 20px; }
 }
