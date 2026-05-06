@@ -52,6 +52,19 @@ switch ($rota) {
         }
         break;
 
+    case 'hakkimizda':
+    case 'hakkimizda-sayfa':
+        require __DIR__ . '/frontend/pages/hakkimizda.php';
+        break;
+
+    case 'galeri':
+        require __DIR__ . '/frontend/pages/galeri.php';
+        break;
+
+    case 'referanslar':
+        require __DIR__ . '/frontend/pages/referanslar.php';
+        break;
+
     case 'iletisim':
         require __DIR__ . '/frontend/pages/iletisim.php';
         break;

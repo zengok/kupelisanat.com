@@ -321,13 +321,17 @@ require_once __DIR__ . '/frontend/includes/header.php';
     <h2 class="section-title">Birlikte Çalıştığımız <em>Mekanlar</em></h2>
   </div>
   <div class="referanslar-grid">
-    <?php foreach ($referanslar as $r): ?>
-    <div class="referans-card">
-      <?php if ($r['gorsel']): ?>
-      <img src="<?= SITE_URL ?>/trex/assets/img/referanslar/<?= htmlspecialchars($r['gorsel']) ?>"
+    <?php foreach ($referanslar as $r):
+      $refGorsel = $r['logo'] ?? $r['gorsel'] ?? '';
+    ?>
+    <div class="referans-card" <?= !empty($r['link']) ? 'onclick="window.open(\''.htmlspecialchars($r['link']).'\',\'_blank\')" style="cursor:pointer;"' : '' ?>>
+      <?php if ($refGorsel): ?>
+      <img src="<?= SITE_URL ?>/trex/assets/img/referanslar/<?= htmlspecialchars($refGorsel) ?>"
            alt="<?= htmlspecialchars($r['baslik']) ?>" loading="lazy">
       <?php else: ?>
-      <div style="width:100%;height:100%;background:linear-gradient(135deg,var(--sienna),var(--dark));"></div>
+      <div style="width:100%;height:100%;background:linear-gradient(135deg,var(--sienna),var(--dark));display:flex;align-items:center;justify-content:center;">
+        <span style="color:rgba(245,240,234,0.6);font-size:0.85rem;font-weight:300;letter-spacing:.08em;"><?= htmlspecialchars($r['baslik']) ?></span>
+      </div>
       <?php endif; ?>
       <div class="referans-overlay">
         <span class="referans-name"><?= htmlspecialchars($r['baslik']) ?></span>
@@ -354,10 +358,10 @@ require_once __DIR__ . '/frontend/includes/header.php';
         <?php if (!empty($y['gorsel'])): ?>
         <img class="yorum-avatar" src="<?= SITE_URL ?>/trex/assets/img/gorusler/<?= htmlspecialchars($y['gorsel']) ?>" alt="">
         <?php else: ?>
-        <div class="yorum-avatar-placeholder"><?= mb_substr($y['isim'] ?? $y['ad'] ?? 'M', 0, 1) ?></div>
+        <div class="yorum-avatar-placeholder"><?= mb_substr($y['ad_soyad'] ?? $y['isim'] ?? $y['ad'] ?? 'M', 0, 1) ?></div>
         <?php endif; ?>
         <div>
-          <div class="yorum-name"><?= htmlspecialchars($y['isim'] ?? $y['ad'] ?? '') ?></div>
+          <div class="yorum-name"><?= htmlspecialchars($y['ad_soyad'] ?? $y['isim'] ?? $y['ad'] ?? '') ?></div>
           <div class="yorum-role"><?= htmlspecialchars($y['unvan'] ?? $y['konum'] ?? '') ?></div>
         </div>
       </div>
