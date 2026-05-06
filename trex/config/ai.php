@@ -33,63 +33,79 @@ function geminiIste(string $prompt, ?string $imgBase64 = null, string $imgMime =
 
     // İçerik parçaları oluştur
     $parts = [];
-
-    // Görsel varsa ekle
     if ($imgBase64 !== null && $imgBase64 !== '') {
-        $parts[] = [
-            'inlineData' => [
-                'mimeType' => $imgMime,
-                'data'     => $imgBase64,
-            ],
-        ];
+        $parts[] = ['inlineData' => ['mimeType' => $imgMime, 'data' => $imgBase64]];
     }
-
-    // Metin istemi
     $parts[] = ['text' => $prompt];
 
     $body = json_encode([
-        'contents' => [['parts' => $parts]],
+        'contents'        => [['parts' => $parts]],
         'generationConfig' => [
-            'temperature'        => 0.7,
-            'maxOutputTokens'    => 4096,
-            'responseMimeType'   => 'application/json',
+            'temperature'      => 0.7,
+            'maxOutputTokens'  => 4096,
+            'responseMimeType' => 'application/json',
         ],
     ]);
 
-    // cURL isteği
-    $ch = curl_init(GEMINI_API_URL . '?key=' . urlencode($apiKey));
-    curl_setopt_array($ch, [
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_POST           => true,
-        CURLOPT_POSTFIELDS     => $body,
-        CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
-        CURLOPT_TIMEOUT        => 30,
-        CURLOPT_SSL_VERIFYPEER => true,
-    ]);
+    // Yedek model sırası: önce 2.5-flash, yoğunsa 2.0-flash-lite dene
+    $modeller = ['gemini-2.5-flash', 'gemini-2.0-flash-lite', 'gemini-2.0-flash'];
+    $sonHata  = '';
 
-    $response = curl_exec($ch);
-    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    $curlErr  = curl_error($ch);
-    curl_close($ch);
+    foreach ($modeller as $model) {
+        $url = 'https://generativelanguage.googleapis.com/v1beta/models/'
+             . $model . ':generateContent?key=' . urlencode($apiKey);
 
-    if ($curlErr) {
-        return ['ok' => false, 'metin' => '', 'hata' => 'Bağlantı hatası: ' . $curlErr];
+        // 2 deneme hakkı (geçici yoğunluk için)
+        for ($deneme = 1; $deneme <= 2; $deneme++) {
+            $ch = curl_init($url);
+            curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_POST           => true,
+                CURLOPT_POSTFIELDS     => $body,
+                CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
+                CURLOPT_TIMEOUT        => 45,
+                CURLOPT_SSL_VERIFYPEER => true,
+            ]);
+
+            $response = curl_exec($ch);
+            $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            $curlErr  = curl_error($ch);
+            curl_close($ch);
+
+            if ($curlErr) {
+                $sonHata = 'Bağlantı hatası: ' . $curlErr;
+                continue;
+            }
+
+            $json = json_decode($response, true);
+
+            // Başarı
+            if ($httpCode === 200) {
+                $metin = $json['candidates'][0]['content']['parts'][0]['text'] ?? '';
+                if (!empty($metin)) {
+                    return ['ok' => true, 'metin' => $metin, 'hata' => '', 'model' => $model];
+                }
+                $sonHata = 'Boş yanıt döndü.';
+                break; // Bu modelden boş geldi, sonrakini dene
+            }
+
+            $errCode = $json['error']['code']    ?? $httpCode;
+            $errMsg  = $json['error']['message'] ?? "HTTP $httpCode";
+
+            // 503 / 429 yoğunluk hatası → 2 sn bekle tekrar dene
+            if (in_array($errCode, [503, 429, 'UNAVAILABLE', 'RESOURCE_EXHAUSTED'])) {
+                $sonHata = $errMsg;
+                if ($deneme < 2) sleep(2);
+                continue;
+            }
+
+            // Başka hata → bu modeli atla
+            $sonHata = $errMsg;
+            break;
+        }
     }
 
-    $json = json_decode($response, true);
-
-    if ($httpCode !== 200) {
-        $errMsg = $json['error']['message'] ?? "HTTP $httpCode hatası";
-        return ['ok' => false, 'metin' => '', 'hata' => $errMsg];
-    }
-
-    $metin = $json['candidates'][0]['content']['parts'][0]['text'] ?? '';
-
-    if (empty($metin)) {
-        return ['ok' => false, 'metin' => '', 'hata' => 'Gemini boş yanıt döndürdü.'];
-    }
-
-    return ['ok' => true, 'metin' => $metin, 'hata' => ''];
+    return ['ok' => false, 'metin' => '', 'hata' => $sonHata];
 }
 
 /**
